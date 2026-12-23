@@ -59,6 +59,13 @@ fun WearApp(container: WearContainer) {
 
     var statusMessage by remember { mutableStateOf<String?>(null) }
 
+    // Clear stale auth errors as soon as a valid session arrives from the phone.
+    LaunchedEffect(session.isSignedIn, session.updatedAtMs) {
+        if (session.isSignedIn && statusMessage != "Sincronizando…" && statusMessage != "Sincronizado") {
+            statusMessage = null
+        }
+    }
+
     val triggerPhoneAuth: () -> Unit = {
         statusMessage = "Abriendo en el teléfono…"
         scope.launch {
@@ -223,6 +230,9 @@ fun WearApp(container: WearContainer) {
                                         onFailure = { it.message ?: "Error al sincronizar" },
                                     )
                             }
+                        },
+                        onBackToLibrary = {
+                            navController.popBackStack(WearRoutes.LIBRARY, inclusive = false)
                         },
                         onToggleWifiOnly = {
                             scope.launch { container.preferences.setWifiOnlyDownloads(!settings.wifiOnlyDownloads) }

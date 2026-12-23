@@ -28,6 +28,7 @@ fun AccountSettingsScreen(
     isSyncing: Boolean,
     onConnectPhone: () -> Unit,
     onSyncNow: () -> Unit,
+    onBackToLibrary: () -> Unit,
     onToggleWifiOnly: () -> Unit,
     onToggleLowQuality: () -> Unit,
     onClearCache: () -> Unit,
@@ -79,8 +80,18 @@ fun AccountSettingsScreen(
             if (session.isSignedIn) {
                 item {
                     WearRowButton(
-                        label = if (isSyncing) "Sincronizando…" else "Sincronizar ahora",
+                        label = "Ver biblioteca",
                         secondary = "Playlists y Me gusta",
+                        icon = WearIcons.MusicNote,
+                        containerColor = WearColors.AccentSoft,
+                        iconTint = WearColors.Accent,
+                        onClick = onBackToLibrary,
+                    )
+                }
+                item {
+                    WearRowButton(
+                        label = if (isSyncing) "Sincronizando…" else "Sincronizar ahora",
+                        secondary = "Actualizar playlists",
                         icon = WearIcons.Sync,
                         onClick = onSyncNow,
                     )

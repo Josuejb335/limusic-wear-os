@@ -50,23 +50,39 @@ class WearAuthBridge(private val context: Context) {
                 return PhoneAuthRequestResult.NoPhoneConnected
             }
 
-            // Send wake-up message to reachable phone node(s).
+            // Prefer MessageClient when the phone companion is reachable: it directly invokes
+            // WearAuthPhoneListenerService without triggering RemoteActivityHelper's error dialog.
+            var messageSent = false
             fallbackNodes.forEach { node ->
-                runCatching {
-                    Wearable
-                        .getMessageClient(context)
-                        .sendMessage(node.id, WearProtocol.PATH_AUTH_REQUEST, ByteArray(0))
-                        .await()
-                }
+                val ok =
+                    runCatching {
+                        Wearable
+                            .getMessageClient(context)
+                            .sendMessage(node.id, WearProtocol.PATH_AUTH_REQUEST, ByteArray(0))
+                            .await()
+                    }.isSuccess
+                if (ok) messageSent = true
+            }
+            if (messageSent && phoneNodes.isNotEmpty()) {
+                return PhoneAuthRequestResult.OpenedOnPhone
             }
 
-            // Open limusic://wear-auth directly on the paired phone.
+            // Fallback: open limusic-wear://auth directly on the paired phone.
             val intent =
                 Intent(Intent.ACTION_VIEW)
                     .addCategory(Intent.CATEGORY_BROWSABLE)
                     .setData(Uri.parse(WearProtocol.PHONE_AUTH_DEEP_LINK))
-            remoteActivityHelper.startRemoteActivity(intent).await()
-            PhoneAuthRequestResult.OpenedOnPhone
+            runCatching { remoteActivityHelper.startRemoteActivity(intent).await() }
+                .fold(
+                    onSuccess = { PhoneAuthRequestResult.OpenedOnPhone },
+                    onFailure = {
+                        if (messageSent) {
+                            PhoneAuthRequestResult.OpenedOnPhone
+                        } else {
+                            PhoneAuthRequestResult.Failed("No se pudo abrir en el teléfono")
+                        }
+                    },
+                )
         } catch (e: Exception) {
             PhoneAuthRequestResult.Failed(e.message ?: "No se pudo abrir en el teléfono")
         }
