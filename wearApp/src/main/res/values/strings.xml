@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Limusic</string>
+    <string name="download_channel_name">Descargas offline</string>
+    <string name="download_notification_title">Descargando música</string>
+</resources>

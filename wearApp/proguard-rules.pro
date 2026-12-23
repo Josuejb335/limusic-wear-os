@@ -1,0 +1,13 @@
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-keep class kotlinx.serialization.** { *; }
+-keep class com.simohypers.limusic.wear.protocol.** { *; }
+-dontwarn org.slf4j.**
+-dontwarn okhttp3.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+-dontwarn java.beans.BeanDescriptor
+-dontwarn java.beans.BeanInfo
+-dontwarn java.beans.IntrospectionException
+-dontwarn java.beans.Introspector
+-dontwarn java.beans.PropertyDescriptor
