@@ -21,8 +21,10 @@ import com.simohypers.limusic.wear.data.repository.WearLibraryRepository
 import com.simohypers.limusic.wear.ui.screens.AccountSettingsScreen
 import com.simohypers.limusic.wear.ui.screens.LibraryScreen
 import com.simohypers.limusic.wear.ui.screens.NowPlayingScreen
+import com.simohypers.limusic.wear.data.db.WearSongEntity
 import com.simohypers.limusic.wear.ui.screens.PlaylistScreen
 import com.simohypers.limusic.wear.ui.screens.QueueAndDownloadsScreen
+import com.simohypers.limusic.wear.ui.screens.SearchScreen
 import com.simohypers.limusic.wear.ui.theme.LimusicWearTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -30,6 +32,7 @@ import kotlinx.coroutines.withContext
 
 private object WearRoutes {
     const val LIBRARY = "library"
+    const val SEARCH = "search"
     const val DOWNLOADS = "playlist_downloads"
     const val PLAYLIST = "playlist/{id}"
     const val NOW_PLAYING = "now_playing"
@@ -94,6 +97,7 @@ fun WearApp(container: WearContainer) {
                         playerState = playerState,
                         downloadState = downloadState,
                         onOpenNowPlaying = { navController.navigate(WearRoutes.NOW_PLAYING) },
+                        onOpenSearch = { navController.navigate(WearRoutes.SEARCH) },
                         onOpenDownloadsPlaylist = { navController.navigate(WearRoutes.DOWNLOADS) },
                         onOpenLikedPlaylist = { navController.navigate(WearRoutes.playlist(WearLibraryRepository.LIKED_PLAYLIST_ID)) },
                         onOpenPlaylist = { id -> navController.navigate(WearRoutes.playlist(id)) },
@@ -102,6 +106,39 @@ fun WearApp(container: WearContainer) {
                         onConnectPhone = {
                             navController.navigate(WearRoutes.ACCOUNT_SETTINGS)
                             triggerPhoneAuth()
+                        },
+                    )
+                }
+
+                composable(WearRoutes.SEARCH) {
+                    var results by remember { mutableStateOf<List<WearSongEntity>>(emptyList()) }
+                    var searching by remember { mutableStateOf(false) }
+                    var searchError by remember { mutableStateOf<String?>(null) }
+
+                    SearchScreen(
+                        results = results,
+                        isSearching = searching,
+                        errorMessage = searchError,
+                        onSearch = { query ->
+                            if (query.isBlank()) return@SearchScreen
+                            scope.launch {
+                                searching = true
+                                searchError = null
+                                repo
+                                    .searchSongs(query)
+                                    .onSuccess { results = it }
+                                    .onFailure { err ->
+                                        searchError = err.message?.take(60) ?: "Error al buscar"
+                                    }
+                                searching = false
+                            }
+                        },
+                        onPlaySong = { list, index ->
+                            scope.launch {
+                                repo.cacheSongs(list)
+                                player.playSongs(list, index, shuffle = false)
+                                navController.navigate(WearRoutes.NOW_PLAYING)
+                            }
                         },
                     )
                 }

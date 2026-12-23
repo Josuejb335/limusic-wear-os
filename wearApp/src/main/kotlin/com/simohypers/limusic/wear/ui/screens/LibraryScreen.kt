@@ -36,6 +36,7 @@ fun LibraryScreen(
     playerState: WearPlayerUiState,
     downloadState: WearDownloadQueueState,
     onOpenNowPlaying: () -> Unit,
+    onOpenSearch: () -> Unit,
     onOpenDownloadsPlaylist: () -> Unit,
     onOpenLikedPlaylist: () -> Unit,
     onOpenPlaylist: (String) -> Unit,
@@ -88,6 +89,16 @@ fun LibraryScreen(
                         onClick = onConnectPhone,
                     )
                 }
+            }
+
+            item {
+                WearRowButton(
+                    label = "Buscar",
+                    secondary = "Canciones en YouTube Music",
+                    icon = WearIcons.Search,
+                    iconTint = WearColors.OnBackground,
+                    onClick = onOpenSearch,
+                )
             }
 
             item {

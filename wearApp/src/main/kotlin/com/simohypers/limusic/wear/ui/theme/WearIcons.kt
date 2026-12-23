@@ -314,6 +314,26 @@ object WearIcons {
         }
     }
 
+    val Search: ImageVector by lazy {
+        icon("Search") {
+            path(
+                fill = null,
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(11f, 4f)
+                curveTo(7.13f, 4f, 4f, 7.13f, 4f, 11f)
+                curveTo(4f, 14.87f, 7.13f, 18f, 11f, 18f)
+                curveTo(14.87f, 18f, 18f, 14.87f, 18f, 11f)
+                curveTo(18f, 7.13f, 14.87f, 4f, 11f, 4f)
+                moveTo(20f, 20f)
+                lineTo(16.2f, 16.2f)
+            }
+        }
+    }
+
     val Trash: ImageVector by lazy {
         icon("Trash") {
             path(

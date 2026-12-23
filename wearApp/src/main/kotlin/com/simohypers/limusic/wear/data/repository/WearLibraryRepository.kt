@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class ResolvedStream(
     val url: String,
@@ -151,11 +152,11 @@ class WearLibraryRepository(
                     dao.upsertPlaylists(playlists)
                     dao.deleteStalePlaylists(playlists.map { it.id })
 
-                    // Keep Liked songs fresh automatically; other playlists sync on open or if pinned offline.
-                    syncPlaylistInternal(LIKED_PLAYLIST_ID, nowMs)
+                    // Keep Liked songs fresh without letting huge libraries hang the watch indefinitely.
+                    withTimeoutOrNull(25_000L) { syncPlaylistInternal(LIKED_PLAYLIST_ID, nowMs) }
                     playlists
                         .filter { it.isOfflineEnabled && it.id != LIKED_PLAYLIST_ID }
-                        .forEach { syncPlaylistInternal(it.id, nowMs) }
+                        .forEach { withTimeoutOrNull(20_000L) { syncPlaylistInternal(it.id, nowMs) } }
 
                     preferences.setLastSyncMs(nowMs)
                     dao.pruneExpiredStreams(nowMs)
@@ -189,6 +190,50 @@ class WearLibraryRepository(
 
     suspend fun setPlaylistOffline(playlistId: String, enabled: Boolean) {
         dao.setPlaylistOffline(playlistId, enabled)
+    }
+
+    suspend fun searchSongs(query: String): Result<List<WearSongEntity>> =
+        withContext(Dispatchers.IO) {
+            val trimmed = query.trim()
+            if (trimmed.isEmpty()) return@withContext Result.success(emptyList())
+            runCatching {
+                applySessionFromPreferences()
+                val result = youTube.search(trimmed, YouTube.SearchFilter.FILTER_SONG).getOrThrow()
+                val nowMs = System.currentTimeMillis()
+                result.items
+                    .filterIsInstance<SongItem>()
+                    .map { item ->
+                        val incoming = item.toWearSong(nowMs, isLikedPlaylist = false)
+                        val existing = dao.getSong(incoming.videoId)
+                        if (existing != null) {
+                            incoming.copy(
+                                downloadState = existing.downloadState,
+                                liked = existing.liked || incoming.liked,
+                            )
+                        } else {
+                            incoming
+                        }
+                    }
+            }
+        }
+
+    suspend fun cacheSongs(songs: List<WearSongEntity>) {
+        if (songs.isEmpty()) return
+        withContext(Dispatchers.IO) {
+            val merged =
+                songs.map { incoming ->
+                    val existing = dao.getSong(incoming.videoId)
+                    if (existing != null) {
+                        incoming.copy(
+                            downloadState = existing.downloadState,
+                            liked = existing.liked || incoming.liked,
+                        )
+                    } else {
+                        incoming
+                    }
+                }
+            dao.upsertSongs(merged)
+        }
     }
 
     suspend fun toggleLike(videoId: String, liked: Boolean): Result<Unit> =
