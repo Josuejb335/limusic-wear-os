@@ -47,6 +47,8 @@ include(
     ":lastfm",
     ":discord",
     ":listenTogether",
+    ":wearProtocol",
+    ":wearApp",
 )
 
 // core modules

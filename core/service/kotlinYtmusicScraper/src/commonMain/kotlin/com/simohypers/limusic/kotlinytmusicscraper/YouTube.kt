@@ -161,6 +161,12 @@ private val WEB_REMIX_BAR = 30.minutes
 class YouTube {
     private val ytMusic = Ytmusic()
 
+    /**
+     * Skip WEB_REMIX, QuickJS cipher decoding, and WebView BotGuard PoToken minting during stream
+     * resolution. Used on Wear OS (which ships without WebView) to go straight to direct clients.
+     */
+    var preferDirectClients: Boolean = false
+
     var cookiePath: Path?
         get() = ytMusic.cookiePath
         set(value) {
@@ -1492,22 +1498,26 @@ class YouTube {
 
         // The player YouTube serves now and its signature timestamp. Null when either is missing,
         // which costs WEB_REMIX its ciphered formats and nothing else: VISIONOS needs neither.
-        val playerInfo = ytMusic.cipher.playerInfo()
+        val playerInfo = if (preferDirectClients) null else ytMusic.cipher.playerInfo()
         // Without these googlevideo refuses WEB_REMIX's streams before their end (measured
         // 2026-10-26, signed in). Null leaves WEB_REMIX to fail its probe and VISIONOS to answer.
-        val poTokens = ytMusic.webPoTokens(videoId)
+        val poTokens = if (preferDirectClients) null else ytMusic.webPoTokens(videoId)
         val main =
-            playerOrNull(STREAM_WEB_REMIX) {
-                ytMusic
-                    .player(
-                        STREAM_WEB_REMIX,
-                        videoId,
-                        playlistId,
-                        cpn,
-                        signatureTimestamp = playerInfo?.signatureTimestamp ?: approximateSignatureTimestamp(),
-                        poToken = poTokens?.session,
-                    ).body<PlayerResponse>()
-                    .withFexpTracking()
+            if (preferDirectClients) {
+                null
+            } else {
+                playerOrNull(STREAM_WEB_REMIX) {
+                    ytMusic
+                        .player(
+                            STREAM_WEB_REMIX,
+                            videoId,
+                            playlistId,
+                            cpn,
+                            signatureTimestamp = playerInfo?.signatureTimestamp ?: approximateSignatureTimestamp(),
+                            poToken = poTokens?.session,
+                        ).body<PlayerResponse>()
+                        .withFexpTracking()
+                }
             }
 
         // A live broadcast has no fixed-length formats to decode: it plays from one HLS
@@ -1530,7 +1540,13 @@ class YouTube {
         // validates. Not a web client's: its playlist would need the `n` and PoToken work too.
         var hlsSource: Pair<YouTubeClient, PlayerResponse>? = null
         var visionOsRefused = false
-        for (client in listOf(STREAM_WEB_REMIX, YouTubeClient.VISIONOS, YouTubeClient.VISIONOS_1_02, YouTubeClient.TVHTML5_SIMPLY)) {
+        val candidates =
+            if (preferDirectClients) {
+                listOf(YouTubeClient.VISIONOS, YouTubeClient.VISIONOS_1_02)
+            } else {
+                listOf(STREAM_WEB_REMIX, YouTubeClient.VISIONOS, YouTubeClient.VISIONOS_1_02, YouTubeClient.TVHTML5_SIMPLY)
+            }
+        for (client in candidates) {
             val response =
                 when (client) {
                     STREAM_WEB_REMIX -> {
@@ -1568,6 +1584,13 @@ class YouTube {
             // Every client here but VISIONOS (either version) is a web one: ciphered, `n`-bound and
             // PoToken-bound.
             val web = client.clientName != YouTubeClient.VISIONOS.clientName
+            if (preferDirectClients && response.videoDetails?.isLive == true) {
+                val liveHlsUrl =
+                    response.streamingData?.hlsManifestUrl
+                        ?: ytMusic.getLiveHlsUrl(videoId)
+                        ?: throw RuntimeException("No live HLS URL found for $videoId")
+                return Triple(cpn, response.asLiveStream(liveHlsUrl), MediaType.Video)
+            }
             val status = response.playabilityStatus
             if (status.status != "OK") {
                 Logger.w(TAG, "${client.label} refused $videoId: ${status.status} ${status.reason}")
