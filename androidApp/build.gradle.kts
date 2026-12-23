@@ -173,6 +173,8 @@ dependencies {
 
     implementation(projects.composeApp)
     implementation(projects.data)
+    implementation(projects.wearProtocol)
+    implementation(libs.play.services.wearable)
     // dropIdleConnections on a network change (LimusicApplication).
     implementation(projects.ktorExt)
 
