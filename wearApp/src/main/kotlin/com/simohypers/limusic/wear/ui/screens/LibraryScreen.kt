@@ -80,10 +80,11 @@ fun LibraryScreen(
                 item {
                     WearRowButton(
                         label = "Conectar teléfono",
-                        secondary = "Inicia sesión desde tu móvil",
+                        secondary = "Abrir en el móvil",
                         icon = WearIcons.PhoneLink,
                         containerColor = WearColors.Accent,
                         iconTint = WearColors.OnBackground,
+                        secondaryTint = WearColors.OnBackground.copy(alpha = 0.85f),
                         onClick = onConnectPhone,
                     )
                 }
@@ -180,6 +181,7 @@ internal fun WearRowButton(
     icon: ImageVector,
     containerColor: androidx.compose.ui.graphics.Color = WearColors.Surface,
     iconTint: androidx.compose.ui.graphics.Color = WearColors.OnBackground,
+    secondaryTint: androidx.compose.ui.graphics.Color = WearColors.OnSurfaceMuted,
     onClick: () -> Unit,
 ) {
     Button(
@@ -201,7 +203,7 @@ internal fun WearRowButton(
                         text = it,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        color = WearColors.OnSurfaceMuted,
+                        color = secondaryTint,
                     )
                 }
             },

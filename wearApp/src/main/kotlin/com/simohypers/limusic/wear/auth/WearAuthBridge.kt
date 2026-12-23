@@ -44,7 +44,13 @@ class WearAuthBridge(private val context: Context) {
                     phoneNodes.toList()
                 }
 
-            // Send wake-up message if a node is reachable.
+            // No paired phone reachable (e.g. standalone emulator or Bluetooth off):
+            // avoid calling RemoteActivityHelper, which throws an unlocalized English error.
+            if (fallbackNodes.isEmpty()) {
+                return PhoneAuthRequestResult.NoPhoneConnected
+            }
+
+            // Send wake-up message to reachable phone node(s).
             fallbackNodes.forEach { node ->
                 runCatching {
                     Wearable
@@ -60,11 +66,7 @@ class WearAuthBridge(private val context: Context) {
                     .addCategory(Intent.CATEGORY_BROWSABLE)
                     .setData(Uri.parse(WearProtocol.PHONE_AUTH_DEEP_LINK))
             remoteActivityHelper.startRemoteActivity(intent).await()
-            if (fallbackNodes.isEmpty()) {
-                PhoneAuthRequestResult.NoPhoneConnected
-            } else {
-                PhoneAuthRequestResult.OpenedOnPhone
-            }
+            PhoneAuthRequestResult.OpenedOnPhone
         } catch (e: Exception) {
             PhoneAuthRequestResult.Failed(e.message ?: "No se pudo abrir en el teléfono")
         }

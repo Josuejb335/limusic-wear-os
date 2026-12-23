@@ -66,6 +66,12 @@ fun AccountSettingsScreen(
                     secondary = session.email.ifBlank { session.name.ifBlank { "Abre Limusic en el móvil" } },
                     icon = WearIcons.PhoneLink,
                     containerColor = if (session.isSignedIn) WearColors.Surface else WearColors.Accent,
+                    secondaryTint =
+                        if (session.isSignedIn) {
+                            WearColors.OnSurfaceMuted
+                        } else {
+                            WearColors.OnBackground.copy(alpha = 0.85f)
+                        },
                     onClick = onConnectPhone,
                 )
             }
