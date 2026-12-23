@@ -309,8 +309,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
-                    android:host="wear-auth"
-                    android:scheme="limusic" />
+                    android:host="auth"
+                    android:scheme="limusic-wear" />
             </intent-filter>
         </activity>
 

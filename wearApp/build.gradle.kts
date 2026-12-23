@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
@@ -6,13 +8,22 @@ plugins {
     alias(libs.plugins.room)
 }
 
+val limusicAppId: String =
+    rootProject
+        .file("local.properties")
+        .takeIf { it.exists() }
+        ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
+        ?.getProperty("limusic.appId")
+        ?.takeIf { it.isNotBlank() }
+        ?: "com.limusic.android"
+
 android {
     namespace = "com.simohypers.limusic.wear"
     compileSdk = 37
 
     defaultConfig {
         // Must match :androidApp so Wearable Data Layer API can communicate between phone and watch.
-        applicationId = "com.limusic.android"
+        applicationId = limusicAppId
         minSdk = 26
         targetSdk = 36
         versionCode = 100

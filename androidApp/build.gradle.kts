@@ -30,6 +30,15 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+val limusicAppId: String =
+    rootProject
+        .file("local.properties")
+        .takeIf { it.exists() }
+        ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
+        ?.getProperty("limusic.appId")
+        ?.takeIf { it.isNotBlank() }
+        ?: "com.limusic.android"
+
 android {
     val abis = arrayOf("armeabi-v7a", "arm64-v8a", "x86_64")
 
@@ -37,7 +46,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.limusic.android"
+        applicationId = limusicAppId
         minSdk = 26
         targetSdk = 36
         versionName =

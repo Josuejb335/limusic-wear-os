@@ -9,7 +9,7 @@ import kotlinx.serialization.json.Json
  */
 object WearProtocol {
     /** Deep link URI opened on the phone by RemoteActivityHelper from the watch. */
-    const val PHONE_AUTH_DEEP_LINK = "limusic://wear-auth"
+    const val PHONE_AUTH_DEEP_LINK = "limusic-wear://auth"
 
     /** Capability advertised by :androidApp so the watch can discover the paired phone. */
     const val CAPABILITY_PHONE_AUTH = "limusic_phone_auth"
