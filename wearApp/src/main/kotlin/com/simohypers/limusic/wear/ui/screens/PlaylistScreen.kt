@@ -128,21 +128,22 @@ fun PlaylistScreen(
             } else {
                 itemsIndexed(songs, key = { _, song -> song.videoId }) { index, song ->
                     val downloaded = song.downloadState == WearDownloadState.DOWNLOADED
-                    val downloading =
-                        song.downloadState == WearDownloadState.DOWNLOADING ||
-                            song.downloadState == WearDownloadState.QUEUED
+                    val downloading = song.downloadState == WearDownloadState.DOWNLOADING
+                    val queued = song.downloadState == WearDownloadState.QUEUED
                     WearRowButton(
                         label = song.title,
                         secondary =
                             when {
                                 downloaded -> "Offline · ${song.artist}"
                                 downloading -> "Descargando · ${song.artist}"
+                                queued -> "En cola · ${song.artist}"
                                 else -> song.artist
                             },
                         icon =
                             when {
                                 downloaded -> WearIcons.Check
                                 downloading -> WearIcons.Download
+                                queued -> WearIcons.Sync
                                 else -> WearIcons.MusicNote
                             },
                         iconTint = if (downloaded) WearColors.OfflineGreen else WearColors.OnBackground,

@@ -17,7 +17,9 @@ import com.simohypers.limusic.wear.data.db.WearSongEntity
 import com.simohypers.limusic.wear.data.repository.WearLibraryRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,6 +55,7 @@ class WearDownloadManager(
     private val repository: WearLibraryRepository,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var progressTicker: Job? = null
 
     private val okHttp =
         OkHttpClient
@@ -66,7 +69,10 @@ class WearDownloadManager(
             CacheDataSource
                 .Factory()
                 .setCache(caches.playerCache)
-                .setUpstreamDataSourceFactory(OkHttpDataSource.Factory(okHttp)),
+                .setUpstreamDataSourceFactory(
+                    // Bounded 4 MiB byte ranges bypass googlevideo full-file download throttling.
+                    WearChunkedDataSource.Factory(OkHttpDataSource.Factory(okHttp)),
+                ),
         ) { spec ->
             val videoId = spec.key ?: throw IOException("Missing media id")
             if (caches.downloadCache.isCached(videoId, spec.position, 1L)) {
@@ -243,5 +249,14 @@ class WearDownloadManager(
                 waitingForWifi = waitingWifi,
                 currentItems = items,
             )
+        if (active > 0 && progressTicker?.isActive != true) {
+            progressTicker =
+                scope.launch(Dispatchers.Main) {
+                    while (_state.value.activeCount > 0) {
+                        delay(1000L)
+                        refreshState()
+                    }
+                }
+        }
     }
 }
