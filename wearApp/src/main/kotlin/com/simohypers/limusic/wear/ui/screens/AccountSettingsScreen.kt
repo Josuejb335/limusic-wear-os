@@ -56,6 +56,7 @@ fun AccountSettingsScreen(
                         text = statusMessage,
                         color = WearColors.Accent,
                         textAlign = TextAlign.Center,
+                        maxLines = 2,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

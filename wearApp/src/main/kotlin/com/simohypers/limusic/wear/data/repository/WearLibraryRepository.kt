@@ -180,7 +180,8 @@ class WearLibraryRepository(
         playlistId: String,
         nowMs: Long,
     ): List<WearSongEntity> {
-        val rawTracks = youTube.getPlaylistFullTracks(playlistId).getOrThrow()
+        val browseId = if (playlistId.startsWith("VL")) playlistId else "VL$playlistId"
+        val rawTracks = youTube.getPlaylistFullTracks(browseId).getOrThrow()
         val songs = rawTracks.map { it.toWearSong(nowMs, isLikedPlaylist = playlistId == LIKED_PLAYLIST_ID) }
         dao.replacePlaylistSongs(playlistId, songs, nowMs)
         return dao.getSongsForPlaylist(playlistId)

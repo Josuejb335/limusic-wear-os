@@ -227,7 +227,14 @@ fun WearApp(container: WearContainer) {
                                 statusMessage =
                                     result.fold(
                                         onSuccess = { "Sincronizado" },
-                                        onFailure = { it.message ?: "Error al sincronizar" },
+                                        onFailure = { err ->
+                                            val raw = err.message.orEmpty()
+                                            if ("400" in raw || "401" in raw || "403" in raw) {
+                                                "Error al sincronizar (${Regex("40[013]").find(raw)?.value ?: "HTTP"})"
+                                            } else {
+                                                raw.take(60).ifBlank { "Error al sincronizar" }
+                                            }
+                                        },
                                     )
                             }
                         },
